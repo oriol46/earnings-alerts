@@ -1,0 +1,23 @@
+name: keepalive
+
+# GitHub desactiva las tareas programadas tras 60 días sin cambios en el repositorio.
+# Esta tarea las reactiva dos veces al mes para que eso no ocurra. Sirve igual en cualquier repositorio.
+on:
+  schedule:
+    - cron: "17 8 1,15 * *"   # días 1 y 15 de cada mes
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mantener activas las tareas programadas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in $(gh api "repos/${{ github.repository }}/actions/workflows" --jq '.workflows[].id'); do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable" && echo "Activa: $wf"
+          done
